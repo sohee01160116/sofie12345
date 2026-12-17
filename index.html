@@ -784,7 +784,7 @@ let sfxOut = null, noiseBuf = null;
 function audioOut() {
   if (!sfxOut) {
     const comp = actx.createDynamicsCompressor(), g = actx.createGain();
-    g.gain.value = .9; g.connect(comp); comp.connect(actx.destination); sfxOut = g;
+    g.gain.value = 1.8; g.connect(comp); comp.connect(actx.destination); sfxOut = g;
   }
   return sfxOut;
 }
@@ -847,8 +847,37 @@ const SFX = {
 /* sfx(이름, 몇 초 뒤에, 별 번호) */
 function sfx(name, delay = 0, arg) {
   if (!soundOn || !actx || !SFX[name]) return;
+  if (actx.state !== "running" && actx.resume) actx.resume();
   try { SFX[name](actx.currentTime + .01 + delay, arg); } catch (e) { /* 소리가 안 나도 앱은 계속 */ }
 }
+
+/* 소리 켜기: 아이패드·아이폰은 무음 모드(옆 스위치/제어 센터)일 때 웹에서 만든 소리를 막습니다.
+   '재생용 소리'로 알려 주고, 아주 짧은 무음 소리를 한 번 틀어 두면 무음 모드에서도 들립니다. */
+let silentAudio = null;
+function silentWavUrl() {
+  const n = 2205, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const s = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  s(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); s(8, "WAVE"); s(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 22050, true); v.setUint32(28, 44100, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  s(36, "data"); v.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
+function unlockAudio() {
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+  try {
+    if (!silentAudio) { silentAudio = new Audio(silentWavUrl()); silentAudio.loop = true; silentAudio.setAttribute("playsinline", ""); }
+    const p = silentAudio.play(); if (p && p.catch) p.catch(() => {});
+  } catch (e) {}
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.resume) actx.resume();
+  } catch (e) { actx = null; }
+}
+/* 다른 앱에 다녀오면 소리가 멈출 수 있어 다시 깨웁니다 */
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && soundOn) unlockAudio();
+});
 function updateSoundBtn() { $("#soundBtn").textContent = soundOn ? "🔊 소리 켬" : "🔇 소리 끔"; }
 
 /* ---------- 문항 데이터 점검 (선생님이 고치다 실수하면 시작 화면에 알려 줍니다) ---------- */
@@ -1233,7 +1262,8 @@ const closeModal = () => { const m = $("#modal"); if (m) m.remove(); };
 const ACT = {
   sound() {
     soundOn = !soundOn;
-    if (soundOn) { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); } catch (e) { actx = null; } }
+    if (soundOn) unlockAudio();
+    else if (silentAudio) silentAudio.pause();
     updateSoundBtn(); sfx("pick");
   },
   start() {
