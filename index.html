@@ -549,6 +549,18 @@ body:has(.start,.chars-screen,.finale) .sound{top:12px;right:14px;font-size:16px
 .farewell .gm .granma{width:clamp(74px,13vh,132px)}
 @media(min-width:901px) and (min-aspect-ratio:1/1){.farewell .gm .granma{width:clamp(65px,11vh,114px)}}
 @media(max-width:900px),(max-aspect-ratio:1/1){.finale .farewell .gm .granma{width:4.6em}}
+/* ===== 학생 친구가 말할 때도 잘 보이게: 민트색 원 + 친구 이름표 + 맞혔을 때 깡충 ===== */
+.gm-pal::before{background:radial-gradient(circle at 50% 45%,#f4fffa 0 52%,#c6f2dd 60%,#7fdcb3 68%,#7fdcb300 71%)}
+.gm-pal .gm-name{background:linear-gradient(#ff9d4d,#e56f1f);box-shadow:0 2px 0 #a84a10,0 4px 8px #0003}
+.gm .avatar{position:relative;display:block;font-size:0;line-height:0}
+.gm .avatar .pet{width:100%;height:auto;aspect-ratio:.86;filter:drop-shadow(0 4px 2px #613b2540)}
+.guide .gm .avatar{width:6.6rem}
+.quiz .gm .avatar{width:clamp(90px,14.5vh,150px);animation:cheer .75s ease both,floaty 3.5s .75s ease-in-out infinite}
+.quiz.tight .gm .avatar{width:clamp(84px,12vh,132px)}
+@keyframes cheer{0%{transform:scale(.6) translateY(20px);opacity:0}45%{transform:scale(1.12) translateY(-14px) rotate(-6deg);opacity:1}70%{transform:scale(.96) translateY(0) rotate(4deg)}100%{transform:none}}
+.guide:has(.gm-pal) .bubble{border-color:#7fdcb3;box-shadow:0 4px 0 #4fbf8f,0 9px 16px #0a4a3a2e}
+.guide:has(.gm-pal) .bubble::before{border-right-color:#7fdcb3}
+@media(prefers-reduced-motion:reduce){.quiz .gm .avatar{animation:none!important}}
 </style>
 </head>
 <body>
@@ -745,7 +757,7 @@ const render = html => { const app = $("#app"); app.innerHTML = html; const sc =
 
 function guideHTML(inner, who = "granma") {
   const pic = who === "char"
-    ? `<div class="avatar">${pet(myChar())}</div>`
+    ? `<div class="gm gm-pal"><div class="avatar">${pet(myChar())}</div><span class="gm-name" aria-hidden="true">${esc(myChar().name)}</span></div>`
     : `<div class="gm"><img class="granma" src="${GRANMA_SRC}" alt="거북 할머니"><span class="gm-name" aria-hidden="true">거북 할머니</span></div>`;
   return `<div class="guide">${pic}<div class="bubble" id="bubble"><div id="guideText">${inner}</div></div></div>`;
 }
